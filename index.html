@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8">
+<title>Stepgame</title>
+<meta name="description" content="Rij op een elektrische step door de wijk, doe wheelies en sprongen en maak je step sneller.">
+<meta property="og:title" content="Stepgame"><meta property="og:description" content="Rij door de wijk, doe wheelies en sprongen en maak je step sneller.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icoon-192.png"><link rel="apple-touch-icon" href="./icoon-180.png">
+<meta name="theme-color" content="#0b1220"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Stepgame"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="claude:search" content="Realistische 3D-stepgame in first person. Je rijdt in de avondschemering op een elektrische step door een Nederlandse woonwijk met ringweg, bochten, rotonde en skatepark, balanceert wheelies en springt over schansen. Met credits maak je de step in de garage sneller of koop je een wheeliebar. Toetsenbord en touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>
+:root{--ink:#f4f1ea;--hot:#ff6a2b;--ok:#35c97f;--glass:#0c1220d9}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1220;color:var(--ink);color-scheme:dark;font:500 16px/1.45 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;padding:16px 20px;text-shadow:0 1px 6px #000a}
+#score{font-size:34px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+#best{font-size:14px;opacity:.9;max-width:46vw}
+#beursR{font-weight:600}#erbij{color:#ffb38f;font-size:22px;margin-left:6px}
+#kaart{position:absolute;inset:72px 20px auto auto;width:140px;height:140px}
+#menuBtn{position:absolute;right:20px;top:16px;pointer-events:auto;background:var(--glass);min-height:44px;padding:0 18px;border-radius:22px}
+#msg{position:absolute;left:0;right:0;top:20%;text-align:center;font-size:clamp(24px,5vw,42px);font-weight:700;line-height:1.1;text-shadow:0 2px 14px #000c;padding:0 16px}
+#msg small{display:block;font-size:17px;font-weight:500;margin-top:6px}
+#bal{position:absolute;left:50%;top:20px;width:min(300px,36vw);transform:translateX(-50%)}
+#track{position:relative;height:12px;border-radius:6px;background:#0c1220b3;overflow:hidden}
+#zone{position:absolute;top:0;bottom:0;background:var(--ok)}
+#red{position:absolute;top:0;bottom:0;right:0;background:#e2412f}#red.steun{background:#4b8fe0}
+#pin{position:absolute;top:0;bottom:0;width:5px;margin-left:-2px;background:#fff}
+#balTxt{font-size:14px;text-align:center;margin-top:4px}
+#touch{position:fixed;inset:auto 0 0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 16px 20px;pointer-events:none}
+#touch div{display:flex;gap:10px;align-items:flex-end}
+#touch button{pointer-events:auto;width:70px;height:70px;border-radius:50%;background:#0c1220a6;box-shadow:inset 0 0 0 1.5px #ffffff59;font-size:14px}
+#touch button.big{width:102px;height:102px;background:#ff6a2bd9;color:#1a0c05;font-size:17px;font-weight:700;box-shadow:none}
+#touch button.mid{width:86px;height:86px;background:#0c1220c9;box-shadow:inset 0 0 0 2px #ff6a2b;font-size:16px;font-weight:700}
+#touch .kol{flex-direction:column;align-items:center;gap:6px}
+#touch button.on{filter:brightness(1.35)}
+.stil{background:#ffffff1f;width:100%;min-height:46px;border-radius:23px;margin-top:10px}
+#winkel{position:fixed;inset:0 0 0 auto;width:min(440px,46vw);overflow:auto;display:grid;align-items:center;padding:20px 28px;background:linear-gradient(270deg,#070b14f2 70%,#070b1400);touch-action:pan-y}
+#wk{width:100%}#wk header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+h2{font-size:34px;line-height:1.05;margin:0;font-weight:700}#beurs{font-size:20px;color:#ffb38f;white-space:nowrap}
+.deel{border-top:1px solid #ffffff40;padding:12px 0 16px}h3{font-size:20px;line-height:1.2;margin:0 0 2px;font-weight:700}.deel p{margin:0 0 10px;font-size:15px}
+.koop{background:var(--hot);color:#1a0c05;font-weight:700;width:100%;min-height:48px;border-radius:24px}.koop:disabled{background:#33405a;color:#d5dbe6;cursor:default}
+#trap{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-bottom:10px;align-items:end}#trap i{font-style:normal;font-size:13px;text-align:center;padding-top:3px;border-top:6px solid #33405a}#trap i.aan{border-color:var(--hot)}
+#menu{position:fixed;inset:0;overflow:auto;display:grid;align-items:center;justify-items:start;padding:20px clamp(16px,7vw,110px);background:linear-gradient(90deg,#070b14e6,#070b1466 55%,#070b1400);touch-action:pan-y}
+#card{width:min(400px,100%)}
+h1{font-size:clamp(34px,6vw,52px);line-height:1;margin:0 0 10px;font-weight:700}
+p{margin:0 0 16px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:0 0 18px}
+dt{font-weight:700}dd{margin:0}
+#go{background:var(--hot);color:#1a0c05;width:100%;min-height:54px;border-radius:27px;font-size:19px;font-weight:700}
+#go:disabled{background:linear-gradient(90deg,var(--hot) var(--p,0%),#33405a var(--p,0%));color:var(--ink)}
+label{display:flex;gap:10px;align-items:center;min-height:44px}
+.stil+label{margin-top:10px}
+input{width:22px;height:22px;accent-color:var(--hot);flex:none}
+#stats{border-top:1px solid #ffffff40;padding-top:12px;margin:8px 0 0}
+@media(max-height:480px){#kaart{width:104px;height:104px;top:68px}#touch{padding-bottom:10px}#touch button.big{width:88px;height:88px}#touch button.mid{width:74px;height:74px}#winkel{align-items:start;padding-block:12px}h2{font-size:26px}#wk header{margin-bottom:6px}.deel{padding:7px 0 9px}.deel p{margin-bottom:6px;font-size:14px}.koop,.stil{min-height:44px}.stil{margin-top:6px}h1{font-size:28px;margin-bottom:4px}#card p{margin-bottom:6px}dl{gap:1px 14px;margin-bottom:8px;font-size:15px}label{min-height:36px}#msg{top:26%}}
+@media(orientation:portrait) and (max-width:700px){#winkel{inset:auto 0 0;width:auto;max-height:62%;align-items:start;padding:36px 20px 20px;background:linear-gradient(0deg,#070b14f7 85%,#070b1400)}#kaart{width:104px;height:104px}#bal{top:196px;width:64vw}#best{max-width:56vw}#msg{top:31%}}
+@media(max-width:600px){#menu{background:#070b14b3}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="beursR"><span id="score">0</span> <span>credits</span> <b id="erbij"></b></div><div id="best"></div>
+  <canvas id="kaart" width="280" height="280"></canvas>
+  <div id="bal" hidden><div id="track"><i id="zone"></i><i id="red"></i><i id="pin"></i></div><div id="balTxt"></div></div>
+  <button id="menuBtn">Menu</button>
+  <div id="msg" role="status"></div>
+</div>
+<div id="touch" hidden>
+  <div><button data-k="left">Links</button><button data-k="right">Rechts</button></div>
+  <div><button data-k="brake">Rem</button><div class="kol"><button class="mid" data-k="pull">Wheelie</button><button class="big" data-k="gas">Gas</button></div></div>
+</div>
+<div id="menu"><div id="card">
+  <h1>Stepgame</h1>
+  <p>Verdien credits met wheelies en sprongen. In de garage (G op het kaartje) maak je je step sneller.</p>
+  <dl id="keys"></dl>
+  <button id="go" disabled>Laden…</button>
+  <button id="naarG" class="stil" hidden>Zet me bij de garage</button>
+  <label><input type="checkbox" id="calm"> Rustige camera (minder schudden en kantelen)</label>
+  <label><input type="checkbox" id="mooi"> Hoge beeldkwaliteit</label>
+  <dl id="stats" hidden></dl>
+</div></div>
+<section id="winkel" hidden aria-label="Garage"><div id="wk">
+  <header><h2>Garage</h2><strong id="beurs"></strong></header>
+  <div class="deel"><h3>Topsnelheid</h3><p id="snelNu"></p><div id="trap"></div><button id="koopSnel" class="koop"></button></div>
+  <div class="deel"><h3>Wheeliebar</h3><p id="barNu"></p><button id="koopBar" class="koop"></button></div>
+  <button id="weg" class="stil">Wegrijden</button>
+</div></section>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/"}}</script>
+<script type="module" src="./spel.js"></script>
+<script>
+// offline spelen: pas nadat de game geladen is, zodat het laden niet vertraagt
+if('serviceWorker' in navigator){const g=document.getElementById('go'),t=setInterval(()=>{if(!g.disabled){clearInterval(t);navigator.serviceWorker.register('./sw.js').catch(()=>{})}},1000)}
+</script>
+</body></html>
